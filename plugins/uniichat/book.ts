@@ -31,6 +31,7 @@ import {
 	Fault,
 	HintChoice,
 	HintStatus,
+	HintsEntry,
 	Line,
 	type Moved,
 	type Part,
@@ -239,7 +240,7 @@ export function openBook(self: StoreSelf<PiRoamPrincipal>) {
 				const stored = items.map((entry) => ({
 					id: entry.id,
 					author: inputAuthor(entry),
-					model: CompactionEntry.is(entry) || ViewEntry.is(entry) ? [] : entry.model,
+					model: CompactionEntry.is(entry) || ViewEntry.is(entry) || HintsEntry.is(entry) ? [] : entry.model,
 				}));
 				const done = ordered(stored, (entry) => next === undefined && entry.id <= over);
 				read = done.read;

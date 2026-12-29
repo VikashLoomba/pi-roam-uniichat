@@ -25,10 +25,11 @@ import {
 	type ProviderHub,
 	replyProbabilities,
 	replyText,
+	replyTools,
 	startProviderHub,
 	TEST_HTTP_PROVIDER,
 } from "../../../test/provider/controller.ts";
-import { Arrival, Hinting, Memory, Recall } from "../contract.ts";
+import { Arrival, Hinting, type HintsData, HintsEntry, Memory, Recall } from "../contract.ts";
 import { TYPESAFE_LONG_CONTEXT_HEADER } from "../hints.ts";
 import { NODE } from "../tree.ts";
 import {
@@ -116,6 +117,25 @@ describe("zoom hints, Recall, and Arrival on real workers", () => {
 			"scored line included",
 		);
 		assert.ok(!JSON.stringify(view.entries).includes("<memory-hints>"), "hints never stored in transcript");
+		// Display-only HintsEntry sits immediately after the turn's user entry and before the assistant reply.
+		const hintEntries = view.entries.filter((e) => e.kind === HintsEntry.kind);
+		assert.equal(hintEntries.length, 1, "one HintsEntry written for the turn that received hints");
+		const hintEntry = hintEntries[0]!;
+		assert.equal(hintEntry.model, undefined, "HintsEntry carries no model message");
+		const hintData = hintEntry.data as HintsData;
+		assert.deepEqual(hintData.lines, [{ id: 0, n: 1, text: "user: deployment checklist summary" }]);
+		assert.ok(hintData.at > 0, "HintsEntry records timestamp");
+		const userIdx = view.entries.findIndex(
+			(e) => e.model?.[0]?.role === "user" && JSON.stringify(e.model).includes("what was on the deploy checklist?"),
+		);
+		const hintIdx = view.entries.indexOf(hintEntry);
+		const replyIdx = view.entries.findIndex(
+			(e) => e.model?.[0]?.role === "assistant" && JSON.stringify(e.model).includes("ok-2"),
+		);
+		assert.ok(
+			userIdx >= 0 && hintIdx > userIdx && replyIdx > hintIdx,
+			"HintsEntry sits between user input and reply",
+		);
 		assert.equal(
 			chat.classifications.at(-1)?.headers?.[TYPESAFE_LONG_CONTEXT_HEADER],
 			undefined,
@@ -128,7 +148,41 @@ describe("zoom hints, Recall, and Arrival on real workers", () => {
 			const mem = withTicks(await ctx.get(Memory, { session }), "read")!;
 			const orig = await mem.zoom({ id: 2, n: 1 }, ctx);
 			assert.ok(!(orig.original?.text ?? "").includes("<memory-hints>"), "hints excluded from memory originals");
+			assert.match(
+				orig.original?.text ?? "",
+				/what was on the deploy checklist\?/,
+				"memory index skipped HintsEntry",
+			);
 		});
+	});
+
+	it("writes one HintsEntry per run even across multi-round tool calls", async () => {
+		const chat = await newProvider("ChatHintsTools", true);
+		chat.onChat((req) => {
+			if (isCompaction(req)) return replyText("user: deployment checklist summary");
+			const last = req.messages.at(-1);
+			if (last?.role === "toolResult") return replyText("checked-after-zoom");
+			if (userTextOf(req.messages).includes("check with zoom")) {
+				return replyTools([{ name: "unii_zoom", arguments: { id: 0, n: 1 } }]);
+			}
+			return replyText("seeded");
+		});
+		chat.onClassify(({ questions }) =>
+			replyProbabilities(
+				Object.fromEntries(
+					Object.keys(questions).map((k) => [k, k === "has_relevant_memory" ? 0.9 : k === "m_0" ? 0.92 : 0.1]),
+				),
+			),
+		);
+		const session = await makeChatSession(t, pi, boss, chat.provider, "HintsToolRound");
+		await enableMemory(t, boss, session);
+
+		await sendAndWait(t, boss, session, `deploy secret checklist ${"d".repeat(NODE + 60)}`, "seeded");
+		await waitBuilt(t, boss, session, 2);
+
+		const view = await sendAndWait(t, boss, session, "check with zoom", "checked-after-zoom");
+		const hintEntries = view.entries.filter((e) => e.kind === HintsEntry.kind);
+		assert.equal(hintEntries.length, 1, "multi-round tool turn writes only one HintsEntry");
 	});
 
 	it("sends TypeSafe-Danger-Zone-Long-Context header and runs multi-hop Beam-Zoom with Jev thresholds on compacted trees", async () => {
@@ -189,8 +243,13 @@ describe("zoom hints, Recall, and Arrival on real workers", () => {
 
 		await enableMemory(t, boss, session);
 
-		// Turn 1: gate = 0.65 < Jev's 0.70 -> abstains cleanly (no hints injected).
-		await sendAndWait(t, boss, session, "what locking mechanism did we choose?", "ok-1");
+		// Turn 1: gate = 0.65 < Jev's 0.70 -> abstains cleanly (no hints injected, no HintsEntry written).
+		const view1 = await sendAndWait(t, boss, session, "what locking mechanism did we choose?", "ok-1");
+		assert.equal(
+			view1.entries.filter((e) => e.kind === HintsEntry.kind).length,
+			0,
+			"abstained turn writes no HintsEntry",
+		);
 		const turn1Reqs = chat.classifications.slice(-2);
 		assert.equal(turn1Reqs.length, 2, "2-hop Beam-Zoom: L1 cover -> L0 leaves");
 		for (const req of turn1Reqs) {
@@ -209,12 +268,17 @@ describe("zoom hints, Recall, and Arrival on real workers", () => {
 
 		// Turn 2: gate = 0.85 >= 0.70 -> injects 42+1 (0.88) and omits 43+1 (0.69 < 0.70).
 		gateScore = 0.85;
-		await sendAndWait(t, boss, session, "tell me the locking architecture decision again", "ok-2");
+		const view2 = await sendAndWait(t, boss, session, "tell me the locking architecture decision again", "ok-2");
 		const chat2 = chat.chats.filter((c) => !isCompaction(c)).at(-1)!;
 		const chat2Text = userTextOf(chat2.messages);
 		assert.ok(chat2Text.includes("<memory-hints>"));
 		assert.ok(chat2Text.includes("- 42+1|user: architecture decision use Postgres advisory locks"));
 		assert.ok(!chat2Text.includes("43+1|"), "leaf below Jev 0.70 threshold filtered out");
+		const turn2Hints = view2.entries.filter((e) => e.kind === HintsEntry.kind);
+		assert.equal(turn2Hints.length, 1, "Turn 2 writes one HintsEntry");
+		assert.deepEqual((turn2Hints[0]!.data as HintsData).lines, [
+			{ id: 42, n: 1, text: "user: architecture decision use Postgres advisory locks" },
+		]);
 	});
 
 	it("falls back cleanly with Hinting=failed on classifier error and skips classifying when set to off", async () => {

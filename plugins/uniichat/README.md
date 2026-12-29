@@ -62,10 +62,13 @@ transcript, but the agent doesn't get them back.
   uncompacted tail as context) in one request per hop down to candidate messages, gated by `has_relevant_memory` with
   per-model calibrated thresholds (and enabling direct TypeSafe's 262K long-context header automatically). Before the
   first compaction, a single leaf-stage call scores summarized (`> 512` byte) messages. Most messages that need nothing
-  from the past get no hints. The agent sees them before the message and decides what to zoom; they aren't in the
-  transcript or the memory. Without a classifier, or if it fails, the message goes on without hints; the panel says
-  which, and why it failed. Messages sent while the agent works get none, nor do subagents. Messages from plugins and
-  other sessions' agents get hints by default like a person's message.
+  from the past get no hints. The agent sees them before the message and decides what to zoom; they stay out of the
+  memory tree, while a display-only inline indicator beneath the turn shows the clean recalled summary lines (without
+  the prompt prefix), auto-collapses into a single line after 7 seconds (pausing on hover/focus), can be expanded or
+  collapsed at any time, and lets you click any line to peek the original message. Without a classifier, or if it
+  fails, the message goes on without hints; the panel says which, and why it failed. Messages sent while the agent
+  works get none, nor do subagents. Messages from plugins and other sessions' agents get hints by default like a
+  person's message.
 - **The decision model** is picked in the memory panel, from the providers this session can use: any classifier they
   offer, and Gemini Decision 2 with a Google provider's own key. **Automatic** takes the nearest provider's first
   classifier, never Google's; **Off** asks none. Without such a provider there is nothing to pick. The picked model's

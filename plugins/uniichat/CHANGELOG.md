@@ -1,3 +1,19 @@
+## [0.4.0]
+
+### Added
+
+- Added an inline transcript indicator (`HintsEntry` / `HintsRow`, Elanor Disclosure Rail) beneath each turn when zoom
+  hints are found and passed to the agent:
+  - Persists structured recalled summary lines as a display-only entry (`vikash.uniichat.hints`, no `model` message,
+    skipped by the memory indexer, omitted when 0 hints are found).
+  - Shows user-friendly role tags (`You` / `Assistant` / `Tool` / `Subagent` / `Agent` / `Plugin`), clean summary lines
+    without `<memory-hints>` or `id+n|` wire prefixes, and `#id` message references.
+  - Arrives expanded on fresh turns with a hairline countdown rail and auto-collapses into a single scannable line
+    after 7 seconds (pausing on hover or keyboard focus with a leave grace period; manual toggle or peek cancels
+    auto-collapse; historical turns mount collapsed).
+  - Supports click-to-peek on any recalled hint row to lazily inspect the original message (and image count) via
+    `Memory.zoom`.
+
 ## [0.3.1]
 
 ### Changed

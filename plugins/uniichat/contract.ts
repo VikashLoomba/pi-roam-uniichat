@@ -37,6 +37,10 @@ export const Part = obj({ id: int({ min: 0 }), n: int({ min: 1 }) });
 export type Part = Static<typeof Part>;
 export const Line = obj({ id: int(), n: int(), text: str() });
 export type Line = Static<typeof Line>;
+/** Zoom hints injected on a turn; display-only (no model message), rendered inline beneath the turn. */
+export const HintsData = obj({ lines: arr(Line), at: int({ min: 0 }) });
+export type HintsData = Static<typeof HintsData>;
+export const HintsEntry = plugin.entry<HintsData>("hints");
 export const Fault = oneOf("none", "unavailable", "failed", "storage", "retrying");
 export const Status = obj({
 	enabled: bool(),

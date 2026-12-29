@@ -84,6 +84,7 @@ import {
 	Hinting,
 	type HintOption,
 	HintStatus,
+	HintsEntry,
 	hintChoices,
 	type Line,
 	Memory,
@@ -373,7 +374,7 @@ function service(self: StoreSelf<PiRoamPrincipal>) {
 			author?.kind === "person" ||
 			author?.kind === "agent" ||
 			(author?.kind === "plugin" && !HINT_EXCLUDED_PLUGINS.has(author.plugin));
-		if (!asked || said?.role !== "user" || typeof said.content === "string") return "";
+		if (!asked || said?.role !== "user" || typeof said.content === "string") return [];
 		const message = saidParts(said.content, first)
 			.flatMap((part) => (part.type === "text" ? [part.text] : []))
 			.join("\n");
@@ -436,7 +437,7 @@ function service(self: StoreSelf<PiRoamPrincipal>) {
 		asked: Asked,
 		end: number,
 		ctx: Context,
-	): Promise<string> {
+	): Promise<Line[]> {
 		let classifier = "";
 		const report = async (state: HintStatus["state"], reason = "") => {
 			const was = hinting.value;
@@ -446,7 +447,7 @@ function service(self: StoreSelf<PiRoamPrincipal>) {
 		};
 		try {
 			const access = typed.value;
-			if (!access) return "";
+			if (!access) return [];
 			const { choice } = chosen.value;
 			const one = (await classifiers(ctx)).find(wanted(choice));
 			if (!one && typeof choice === "object") {
@@ -455,11 +456,11 @@ function service(self: StoreSelf<PiRoamPrincipal>) {
 			}
 			if (!one) {
 				await report("off");
-				return "";
+				return [];
 			}
 			classifier = one.name;
 			if (hinting.value.classifier !== classifier) await report("ready");
-			if (!asked.message.trim() || end === 0) return "";
+			if (!asked.message.trim() || end === 0) return [];
 			let judged = false;
 			const pay = (usage: Usage) =>
 				open.durable.commit((tx) => recordUsage(tx, chat.id, "models", `${one.provider}/${one.model}`, usage), ctx);
@@ -503,11 +504,11 @@ function service(self: StoreSelf<PiRoamPrincipal>) {
 				{ thresholds, contextWindow },
 			);
 			if (judged) await report("on");
-			return hinted(found);
+			return found;
 		} catch (error) {
 			ctx.abortSignal?.throwIfAborted();
 			await report("failed", error instanceof Error ? error.message : String(error));
-			return "";
+			return [];
 		}
 	}
 	/** `search` for another plugin's task: only a task has the session's models. */
@@ -520,7 +521,10 @@ function service(self: StoreSelf<PiRoamPrincipal>) {
 				const open = await opened(ctx);
 				const chat = await conversation(open, ctx);
 				const found = await search(open, chat, runtime.models, task.input, journal.value.count, ctx);
-				await runtime.commit(() => ({ status: "terminal", outcome: { status: "completed", result: found } }), ctx);
+				await runtime.commit(
+					() => ({ status: "terminal", outcome: { status: "completed", result: hinted(found) } }),
+					ctx,
+				);
 			},
 		},
 		abort: (_task, runtime, ctx) =>
@@ -821,12 +825,28 @@ function service(self: StoreSelf<PiRoamPrincipal>) {
 								working((id) => api.snapshot(LiveDoc, id, ctx), ctx),
 								hint(open, chat, api.models, entry, ctx),
 							]);
+							// Paused while waiting for hints: do not record a hints indicator.
+							if (!active(id)) return;
+							if (found.length > 0) {
+								try {
+									await chat.submit(
+										{
+											type: "write",
+											requestId: `${HintsEntry.kind}:${run}`,
+											entry: { kind: HintsEntry.kind, data: { lines: found, at: api.now() } },
+										},
+										ctx,
+									);
+								} catch {
+									ctx.abortSignal?.throwIfAborted();
+								}
+							}
 							const whole = first && { entry: first.entry, index: first.index, start: first.start ?? 0 };
 							return save({
 								run,
 								lines,
 								systems: 0,
-								working: atWork(names) + found,
+								working: atWork(names) + hinted(found),
 								...(whole && { whole }),
 							});
 						};

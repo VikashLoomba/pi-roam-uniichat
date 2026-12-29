@@ -26,6 +26,7 @@ import {
 	JEV_THRESHOLDS,
 	type Judge,
 	LONG_CONTEXT_WINDOW,
+	parseHintLine,
 	type Question,
 	TARGET_MAX_BLOCKS,
 	TYPESAFE_LONG_CONTEXT_HEADER,
@@ -348,6 +349,43 @@ describe("Beam-Zoom recall algorithm (hints.ts)", () => {
 				"- 9+1|second note\n" +
 				"</memory-hints>\n\n",
 		);
+	});
+
+	it("parses leaf summary lines into role tags and clean summaries with parseHintLine()", () => {
+		assert.deepEqual(parseHintLine("user: Approved Option A"), { role: "user", summary: "Approved Option A" });
+		assert.deepEqual(parseHintLine("user (2561): Switch hinted() wording"), {
+			role: "user",
+			summary: "(2561) Switch hinted() wording",
+		});
+		assert.deepEqual(parseHintLine("assistant: Fixed contract_mismatch"), {
+			role: "assistant",
+			summary: "Fixed contract_mismatch",
+		});
+		assert.deepEqual(parseHintLine('tool: read {"path":"recall.ts"}'), {
+			role: "tool",
+			summary: 'read {"path":"recall.ts"}',
+		});
+		assert.deepEqual(parseHintLine("echo (bash, failed): exit 1"), {
+			role: "tool",
+			summary: "(bash, failed) exit 1",
+		});
+		assert.deepEqual(parseHintLine("work: [Helper] finished audit"), {
+			role: "work",
+			summary: "[Helper] finished audit",
+		});
+		assert.deepEqual(parseHintLine("agent: [Peer] asked for status"), {
+			role: "agent",
+			summary: "[Peer] asked for status",
+		});
+		assert.deepEqual(parseHintLine("plugin: [Routines] Daily check"), {
+			role: "plugin",
+			summary: "[Routines] Daily check",
+		});
+		assert.deepEqual(parseHintLine("Unprefixed\nmulti-line summary"), {
+			role: null,
+			summary: "Unprefixed multi-line summary",
+		});
+		assert.deepEqual(parseHintLine("user:   "), { role: null, summary: "user:" });
 	});
 });
 

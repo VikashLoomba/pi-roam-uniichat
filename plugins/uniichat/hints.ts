@@ -488,3 +488,26 @@ export function hinted(lines: readonly Line[]): string {
 		"</memory-hints>\n\n"
 	);
 }
+
+export type HintRole = "user" | "assistant" | "tool" | "work" | "agent" | "plugin";
+
+export type ParsedHint = {
+	readonly role: HintRole | null;
+	readonly summary: string;
+};
+
+const ROLE_PREFIX = /^(user|assistant|tool|echo|work|agent|plugin)(?:\s*\(([^)]+)\))?:\s*(.+)$/is;
+
+/** Parses a stored leaf summary line into a user-friendly role tag and clean summary body (no wire prefixes). */
+export function parseHintLine(raw: string): ParsedHint {
+	const cleaned = flat(raw);
+	const match = ROLE_PREFIX.exec(cleaned);
+	if (!match) return { role: null, summary: cleaned };
+	const [, rawKind, paren, body] = match;
+	const cleanBody = body.trim();
+	const summary = paren ? `(${paren.trim()}) ${cleanBody}` : cleanBody;
+	if (!summary) return { role: null, summary: cleaned };
+	const lower = rawKind.toLowerCase();
+	const role: HintRole = lower === "echo" ? "tool" : (lower as HintRole);
+	return { role, summary };
+}

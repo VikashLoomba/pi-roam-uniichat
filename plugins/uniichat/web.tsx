@@ -41,6 +41,7 @@ import {
 	Hinting,
 	type HintOption,
 	type HintStatus,
+	HintsEntry,
 	HomeChat,
 	Memory,
 	Naming,
@@ -49,6 +50,7 @@ import {
 	UniiApp,
 	ViewEntry,
 } from "./contract.ts";
+import { HintsRow } from "./hints-row.tsx";
 import styles from "./memory.module.css";
 import { messages } from "./messages.ts";
 import { cleanAgentName } from "./name.ts";
@@ -61,6 +63,7 @@ export default defineFacet((_host, self) => {
 		sidePart({ token, title: messages.message("panel"), icon: HistoryIcon, component: Panel }),
 	]);
 	entryRenderer(self, ViewEntry, () => null);
+	entryRenderer(self, HintsEntry, HintsRow);
 	self.contribute(Translations, messages.translations);
 });
 const READ = ["status"] as const;
