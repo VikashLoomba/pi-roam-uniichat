@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vikash.uniichat-routines",
+	"version": "0.2.0",
+	"title": "UniiChat Routines",
+	"description": "Scheduled prompts that wake a UniiChat conversation, once or on a repeating schedule.",
+	"icon": "history",
+	"requires": ["vikash.uniichat"]
+}

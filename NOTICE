@@ -1,0 +1,5 @@
+UniiChat for Roam (modified implementation)
+Based on UniiChat, https://github.com/VictorTaelin/UniiChat, revision 0500bf6
+Copyright 2026 Higher Order Company. Licensed under Apache-2.0 (LICENSE).
+The tree, view and compaction prompts are adapted for Roam's
+session worker, Durable transcript, Chord storage and native model providers.

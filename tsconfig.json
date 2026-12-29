@@ -1,0 +1,5 @@
+{
+	"extends": "@earendil-works/pi-roam/tsconfig.plugin.json",
+	"compilerOptions": { "lib": ["ESNext", "DOM", "DOM.Iterable"] },
+	"include": ["plugins/**/*.ts", "plugins/**/*.tsx", "plugins/*/test/**/*", "test/**/*"]
+}

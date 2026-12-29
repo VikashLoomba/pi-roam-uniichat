@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vikash.test-provider",
+	"version": "0.1.0",
+	"title": "Test HTTP Model Provider",
+	"description": "Static HTTP-backed test ModelProvider for real-worker integration tests requiring gates, HTTP errors, selective classifier responses, or raw message inspection."
+}

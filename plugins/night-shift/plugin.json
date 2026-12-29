@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vikash.uniichat-nightshift",
+	"version": "0.2.0",
+	"title": "UniiChat Night Shift",
+	"description": "A background inbox for a UniiChat conversation: research and tasks that run at night or on demand, each in its own session, and report back.",
+	"icon": "history",
+	"requires": ["vikash.uniichat"]
+}
