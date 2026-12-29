@@ -24,6 +24,7 @@ export const TestHttpProvider = testProviderPlugin.thing("http", {
 		url: str({ min: 1 }),
 		tag: str({ min: 1 }),
 		classifiers: opt(bool()),
+		typesafe: opt(bool()),
 	}),
 });
 
@@ -32,6 +33,7 @@ export const TEST_HTTP_PROVIDER_TYPE = "test-http" as ProviderTypeId;
 export const TEST_CHAT_MODEL = "test-chat" as ModelId;
 export const TEST_THINKING_MODEL = "test-thinking" as ModelId;
 export const TEST_CLASSIFIER_MODEL = "test-classifier" as ModelId;
+export const TEST_TYPESAFE_MODEL = "jev-latest" as ModelId;
 
 export const TEST_HTTP_MODELS = [TEST_CHAT_MODEL, TEST_THINKING_MODEL].map((id) => ({
 	id,
@@ -56,6 +58,19 @@ export const TEST_HTTP_CLASSIFIER = {
 	input: ["text" as const],
 	cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 	contextWindow: 8_192,
+};
+
+/** Direct-TypeSafe-shaped classifier definition matching `pi-ai`'s `typesafe.json` (64K default, 262K with header). */
+export const TEST_TYPESAFE_CLASSIFIER = {
+	type: "classifier" as const,
+	id: TEST_TYPESAFE_MODEL,
+	name: "Jev",
+	api: "typesafe-system-one",
+	provider: TEST_HTTP_PROVIDER_TYPE,
+	baseUrl: "https://api.typesafe.ai/v1/",
+	input: ["text" as const, "image" as const],
+	cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+	contextWindow: 64_000,
 };
 
 export const URL_ENV = "VIKASH_TEST_PROVIDER_URL";

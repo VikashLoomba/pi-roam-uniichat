@@ -27,12 +27,13 @@ import {
 	TEST_HTTP_CLASSIFIER,
 	TEST_HTTP_MODELS,
 	TEST_HTTP_PROVIDER_TYPE,
+	TEST_TYPESAFE_CLASSIFIER,
 	TestHttpProvider,
 	testProviderPlugin,
 	URL_ENV,
 } from "./contract.ts";
 
-const Config = obj({ url: str(), tag: str(), classifiers: bool() });
+const Config = obj({ url: str(), tag: str(), classifiers: bool(), typesafe: bool() });
 
 const Configs = testProviderPlugin.table("configs", {
 	version: 1,
@@ -66,7 +67,15 @@ const CLASSIFIER_TYPED = [
 		input: TEST_HTTP_CLASSIFIER.input,
 	},
 ];
-const FALLBACK = { url: "", tag: "", classifiers: false };
+const TYPESAFE_TYPED = [
+	{
+		type: TEST_TYPESAFE_CLASSIFIER.type,
+		model: TEST_TYPESAFE_CLASSIFIER.id,
+		name: TEST_TYPESAFE_CLASSIFIER.name,
+		input: TEST_TYPESAFE_CLASSIFIER.input,
+	},
+];
+const FALLBACK = { url: "", tag: "", classifiers: false, typesafe: false };
 
 export default defineFacet((host, self) => {
 	host.serve(Rows, (_params, object) => ({ rows: modelRows(object, constant(INFOS)) }));
@@ -121,7 +130,15 @@ export default defineFacet((host, self) => {
 		},
 		making: async ({ thing, input }, ctx) => {
 			await (await ctx.get(ConfigStore, {})).put(
-				{ thing, config: { url: input.url, tag: input.tag, classifiers: input.classifiers ?? false } },
+				{
+					thing,
+					config: {
+						url: input.url,
+						tag: input.tag,
+						classifiers: input.classifiers ?? false,
+						typesafe: input.typesafe ?? false,
+					},
+				},
 				ctx,
 			);
 		},
@@ -135,13 +152,14 @@ export default defineFacet((host, self) => {
 			definition: async (thing, model, ctx) => {
 				const chat = TEST_HTTP_MODELS.find(({ id }) => id === model);
 				if (chat) return chat;
-				if (model !== TEST_HTTP_CLASSIFIER.id) return undefined;
 				const config = await (await ctx.get(ConfigStore, {})).get({ thing }, ctx);
-				return config.classifiers ? TEST_HTTP_CLASSIFIER : undefined;
+				if (model === TEST_HTTP_CLASSIFIER.id) return config.classifiers ? TEST_HTTP_CLASSIFIER : undefined;
+				if (model === TEST_TYPESAFE_CLASSIFIER.id) return config.typesafe ? TEST_TYPESAFE_CLASSIFIER : undefined;
+				return undefined;
 			},
 			typed: async (thing, ctx) => {
 				const config = await (await ctx.get(ConfigStore, {})).get({ thing }, ctx);
-				return config.classifiers ? CLASSIFIER_TYPED : [];
+				return [...(config.typesafe ? TYPESAFE_TYPED : []), ...(config.classifiers ? CLASSIFIER_TYPED : [])];
 			},
 		},
 	]);

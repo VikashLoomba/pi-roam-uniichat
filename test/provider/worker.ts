@@ -160,6 +160,7 @@ function httpProvider(): Provider {
 				model: model.id,
 				state: context.state,
 				questions: context.questions,
+				...(options?.headers === undefined ? {} : { headers: options.headers }),
 			}),
 			signal: options?.signal ?? null,
 		});

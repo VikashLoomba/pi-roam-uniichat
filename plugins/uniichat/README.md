@@ -56,13 +56,16 @@ transcript, but the agent doesn't get them back.
   round enters it once all its results are there. Rounds stored by earlier versions keep their order.
 - Messages from another session's agent enter the memory as `agent: [Name]` and a plugin's as `plugin: [Name]`, so they
   don't read as your words. Lines written by earlier versions stay as they are.
-- **Zoom hints:** if the session has a classifier (decision) model, such as TypeSafe's Jev, each message a person sends
-  comes with the addresses of up to 5 earlier messages likely to hold what it needs. The classifier scores the lines
-  of the view, the best 6 are opened, then the best of what was in them, down to single messages. Most messages that
-  need nothing from the past get no hints. The agent sees them before the message and decides what to zoom; they aren't
-  in the transcript or the memory. Without a classifier, or if it fails,
-  the message goes on without hints; the panel says which, and why it failed. Messages sent while the agent works get none, nor do
-  subagents. Messages from plugins and other sessions' agents get hints by default like a person's message.
+- **Zoom hints:** if the session has a classifier (decision) model, such as TypeSafe's Jev or Gemini Decision 2, each
+  message a person sends comes with the addresses of up to 5 earlier messages likely to hold what it needs. Once the
+  chat has compacted history, multi-hop Beam-Zoom scores a uniform dyadic cover (up to 256 blocks per hop, with the
+  uncompacted tail as context) in one request per hop down to candidate messages, gated by `has_relevant_memory` with
+  per-model calibrated thresholds (and enabling direct TypeSafe's 262K long-context header automatically). Before the
+  first compaction, a single leaf-stage call scores summarized (`> 512` byte) messages. Most messages that need nothing
+  from the past get no hints. The agent sees them before the message and decides what to zoom; they aren't in the
+  transcript or the memory. Without a classifier, or if it fails, the message goes on without hints; the panel says
+  which, and why it failed. Messages sent while the agent works get none, nor do subagents. Messages from plugins and
+  other sessions' agents get hints by default like a person's message.
 - **The decision model** is picked in the memory panel, from the providers this session can use: any classifier they
   offer, and Gemini Decision 2 with a Google provider's own key. **Automatic** takes the nearest provider's first
   classifier, never Google's; **Off** asks none. Without such a provider there is nothing to pick. The picked model's

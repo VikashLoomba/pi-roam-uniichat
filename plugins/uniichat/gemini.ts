@@ -40,14 +40,25 @@ export async function gemini(
 				model: GEMINI.model,
 				input: JSON.stringify(state),
 				questions: Object.fromEntries(
-					Object.entries(questions).map(([id, { instructions, criteria }]) => [
-						id,
-						{
-							type: "noul",
-							instructions,
-							criteria: { true_description: criteria.true, false_description: criteria.false },
-						},
-					]),
+					Object.entries(questions).map(([id, { instructions, criteria }]) => {
+						const hasTrue = criteria.true.trim().length > 0;
+						const hasFalse = criteria.false.trim().length > 0;
+						return [
+							id,
+							{
+								type: "noul",
+								instructions,
+								...(hasTrue || hasFalse
+									? {
+											criteria: {
+												...(hasTrue ? { true_description: criteria.true } : {}),
+												...(hasFalse ? { false_description: criteria.false } : {}),
+											},
+										}
+									: {}),
+							},
+						];
+					}),
 				),
 			}),
 			signal: ctx.abortSignal ?? null,

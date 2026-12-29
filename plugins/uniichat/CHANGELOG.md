@@ -1,3 +1,19 @@
+## [0.3.0]
+
+### Changed
+
+- Replaced the batched `BATCH = 40` zoom-hints search in `hints.ts` with multi-hop Beam-Zoom ported from `expo-pi`
+  (`compactedEndOf`, lossless dyadic cover up to 256 blocks per hop, one classifier call per hop with zero cross-batch
+  score distortion, multi-level jumps with no intermediate score floor, informed `has_relevant_memory` leaf gate,
+  chronological tie-breaking, and per-model calibrated thresholds: `0.70 / 0.70` for Jev, `0.50 / 0.50` for Gemini
+  Decision 2, `0.60 / 0.60` default, with small-context budgeting below 128K).
+- On uncompacted sessions (`olderEnd === 0`), runs a single leaf-stage call with the `has_relevant_memory` gate over
+  non-whole (`> 512` byte) `+1` lines (with `[previous]` as `recent_tail` on live chat turns and `[]` on standalone
+  `Recall.look`), falling back to dyadic block hops if candidates exceed `targetMaxBlocks`.
+- Automatically sends `TypeSafe-Danger-Zone-Long-Context: true` on direct `api.typesafe.ai` (`typesafe-system-one`)
+  classifier calls to unlock Jev's 262,144-token window without needing a wrapper provider plugin.
+- Updated `gemini.ts` to omit empty `true`/`false` `criteria` descriptions on `noul` questions.
+
 ## [0.2.0]
 
 ### Changed

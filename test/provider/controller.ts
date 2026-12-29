@@ -49,6 +49,7 @@ export type ClassifyRequest = {
 	readonly model: string;
 	readonly state: Readonly<Record<string, unknown>>;
 	readonly questions: Readonly<Record<string, ClassifierQuestion>>;
+	readonly headers?: Readonly<Record<string, string | null>>;
 };
 
 export type ClassifyReply = {
@@ -154,6 +155,7 @@ export type ProviderHub = {
 			readonly by: Extract<PiRoamPrincipal, { readonly kind: "person" }>;
 			readonly name?: string;
 			readonly classifiers?: boolean;
+			readonly typesafe?: boolean;
 		},
 		ctx: Context,
 	): Promise<ProviderHandle>;
@@ -229,7 +231,11 @@ export async function startProviderHub(): Promise<ProviderHub> {
 
 	return {
 		url,
-		createProvider: async (testSrv, { workspace, by, name = "Test HTTP", classifiers = false }, ctx) => {
+		createProvider: async (
+			testSrv,
+			{ workspace, by, name = "Test HTTP", classifiers = false, typesafe = false },
+			ctx,
+		) => {
 			const tag = uuidv7();
 			const scope: Scope = {
 				chats: [],
@@ -247,7 +253,12 @@ export async function startProviderHub(): Promise<ProviderHub> {
 					const { thing } = await makeThing(
 						things,
 						TestHttpProvider,
-						{ workspace, name, input: { url, tag, classifiers }, by: { kind: "person", person: by.person } },
+						{
+							workspace,
+							name,
+							input: { url, tag, classifiers, typesafe },
+							by: { kind: "person", person: by.person },
+						},
 						rootCtx,
 					);
 					return thing;

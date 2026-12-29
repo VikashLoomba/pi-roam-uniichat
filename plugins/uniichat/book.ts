@@ -42,7 +42,7 @@ import {
 import { append, type Job, remove } from "./jobs.ts";
 import { uniichatPlugin as plugin } from "./plugin.ts";
 import type { Writer } from "./summarize.ts";
-import { before, bytes, children, fit, fits, HIGH, type Lookup, PENDING, PICS, ref, SEEN, size } from "./tree.ts";
+import { before, bytes, children, fit, fits, HIGH, type Lookup, NODE, PENDING, PICS, ref, SEEN, size } from "./tree.ts";
 
 const Config = plugin.document("settings", {
 	version: 1,
@@ -357,7 +357,19 @@ export function openBook(self: StoreSelf<PiRoamPrincipal>) {
 				images: raw.images,
 			};
 		}
-		return { lookup, zoom };
+		async function isWhole(part: Part): Promise<boolean> {
+			if (part.n !== 1) return false;
+			const source = (await nodes.get(ref(part), ctx))?.source;
+			if (!source) return false;
+			if (source.imported !== undefined) return bytes(source.imported) <= NODE;
+			if (source.start !== undefined && source.end !== undefined) {
+				const chars = source.end - source.start;
+				if (chars > NODE) return false;
+				if (chars <= Math.floor(NODE / 3)) return true;
+			}
+			return bytes((await original(conversation, source, ctx)).text) <= NODE;
+		}
+		return { lookup, zoom, isWhole };
 	}
 
 	/** The first message in `pending`, or how many there are. */

@@ -103,14 +103,24 @@ import {
 } from "./contract.ts";
 import { createFlight } from "./flight.ts";
 import { GEMINI, type Google, gemini } from "./gemini.ts";
-import { type Asked, hinted, hints, type Judge } from "./hints.ts";
+import {
+	type Asked,
+	classifierHeaders,
+	effectiveContextWindow,
+	hinted,
+	hints,
+	type Judge,
+	LONG_CONTEXT_WINDOW,
+	type RecallThresholds,
+	thresholdsFor,
+} from "./hints.ts";
 import { jobs, rolling, unsettled } from "./jobs.ts";
 import { cleanAgentName } from "./name.ts";
 import { uniichatPlugin as plugin } from "./plugin.ts";
 import { atWork, DATE, introduced, MASTER, named, roamIdentity, SEND, SPAWN, SUB, ZOOM } from "./prompts.ts";
 import { type Hold, patient } from "./retry.ts";
 import { chatModelOf, MissingModel, MODEL_FAULTS, shouldWakeFollowChat, writer } from "./summarize.ts";
-import { blocks, bytes, HIGH, NODE, PENDING, projection, render, size } from "./tree.ts";
+import { blocks, HIGH, PENDING, projection, render, size } from "./tree.ts";
 
 /** Roam's own ways through a conversation's past, off while UniiChat is on. */
 const WITHDRAWN = ["pi__context__tools__search", "pi__context__tools__read", "handoff"];
@@ -454,11 +464,23 @@ function service(self: StoreSelf<PiRoamPrincipal>) {
 			const pay = (usage: Usage) =>
 				open.durable.commit((tx) => recordUsage(tx, chat.id, "models", `${one.provider}/${one.model}`, usage), ctx);
 			let judge: Judge;
-			if (one.google) judge = await gemini(one.google, pay, ctx);
-			else {
+			let thresholds: RecallThresholds;
+			let contextWindow: number;
+			if (one.google) {
+				judge = await gemini(one.google, pay, ctx);
+				thresholds = thresholdsFor(GEMINI.model);
+				contextWindow = LONG_CONTEXT_WINDOW;
+			} else {
 				const model = await access.model(one.provider, one.model, "classifier", ctx);
+				const headers = classifierHeaders(model);
+				thresholds = thresholdsFor(model.id);
+				contextWindow = effectiveContextWindow(model);
 				judge = async (state, questions) => {
-					const result = await models.classify(model, { state, questions }, { signal: ctx.abortSignal });
+					const result = await models.classify(
+						model,
+						{ state, questions },
+						{ signal: ctx.abortSignal, ...(headers ? { headers } : {}) },
+					);
 					if (result.usage) await pay(result.usage);
 					if (result.stopReason !== "stop") throw new Error(result.errorMessage ?? result.stopReason);
 					return Object.fromEntries(
@@ -466,18 +488,19 @@ function service(self: StoreSelf<PiRoamPrincipal>) {
 					);
 				};
 			}
-			const { lookup, zoom } = book.reader(chat, ctx);
+			const { lookup, isWhole } = book.reader(chat, ctx);
 			const { view, count } = journal.value;
 			const found = await hints(
 				asked,
 				await projection(view, count, end, lookup),
 				lookup,
-				async (part) => bytes((await zoom(part)).detail.original?.text ?? "") <= NODE,
+				isWhole,
 				async (state, questions) => {
 					const answers = await judge(state, questions);
 					judged = true;
 					return answers;
 				},
+				{ thresholds, contextWindow },
 			);
 			if (judged) await report("on");
 			return hinted(found);

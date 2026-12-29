@@ -450,7 +450,11 @@ describe("clock delivery, busy queues, agent run_now, held/letGo, and zoom hints
 			return replyText("Handled.");
 		});
 		chat.onClassify(({ questions }) =>
-			replyProbabilities(Object.fromEntries(Object.keys(questions).map((k) => [k, k === "0+1" ? 0.94 : 0.05]))),
+			replyProbabilities(
+				Object.fromEntries(
+					Object.keys(questions).map((k) => [k, k === "has_relevant_memory" ? 0.92 : k === "m_0" ? 0.94 : 0.05]),
+				),
+			),
 		);
 		const session = await makeSession(t, pi, boss, chat.provider, "Hints");
 		await setMemory(t, boss, session, true);

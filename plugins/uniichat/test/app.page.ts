@@ -65,7 +65,9 @@ it(
 				`document.querySelector('[data-unii-toggle]')?.checkVisibility({ visibilityProperty: true, opacityProperty: true })`,
 			);
 			await b.click("[data-unii-toggle]");
-			await b.wait(`document.querySelector('[data-unii-line="0"]') !== null`);
+			await b.wait(
+				`document.querySelector('[data-unii-hints]') !== null && document.querySelector('[data-unii-line="0"]') !== null`,
+			);
 			await b.click('[data-unii-line="0"]');
 			await b.wait(`document.querySelector('[data-unii-original]') !== null`);
 			assert.match(await b.text("[data-unii-original]"), /I collect cacti/);
