@@ -1,3 +1,10 @@
+## [0.3.1]
+
+### Changed
+
+- Updated `hinted()` in `hints.ts` to use `expo-pi`'s `<memory-hints>` XML wrapper, bulleted leaf lines, and direct
+  `(call unii_zoom({id, n: 1}) to read full details before relying on them)` wording.
+
 ## [0.3.0]
 
 ### Changed

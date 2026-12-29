@@ -48,7 +48,7 @@ In your repository's `package.json`, add a pinned git dependency:
 ```json
 {
   "dependencies": {
-    "pi-roam-uniichat": "github:VikashLoomba/pi-roam-uniichat#v0.3.0"
+    "pi-roam-uniichat": "github:VikashLoomba/pi-roam-uniichat#v0.3.1"
   }
 }
 ```

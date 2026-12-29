@@ -199,7 +199,8 @@ describe("Night Shift job execution and delivery", () => {
 		assert.equal(jobReqs.length, 2);
 		const firstJobText = userTextOf(jobReqs[0]!.messages);
 		assert.ok(firstJobText.includes("<memory>") && firstJobText.includes("0+1|user: favourite tea is lapsang"));
-		assert.ok(firstJobText.includes("Zoom hints"), "classifier zoom hints from Recall.look injected");
+		assert.ok(firstJobText.includes("<memory-hints>"), "classifier zoom hints from Recall.look injected");
+		assert.ok(firstJobText.includes("- 0+1|user: favourite tea is lapsang"), "recalled leaf bullet included");
 		const secondJobRaw = JSON.stringify(jobReqs[1]!.messages);
 		assert.ok(secondJobRaw.includes("My favourite tea is lapsang."), "unii_zoom opened message 0");
 		assert.match(secondJobRaw, /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/, "unii_date returned ISO date");

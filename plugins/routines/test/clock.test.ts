@@ -490,8 +490,8 @@ describe("clock delivery, busy queues, agent run_now, held/letGo, and zoom hints
 				(r) => !isCompaction(r) && allUserText(r).includes("Review the deploy checklist."),
 				within("scheduled routine reached model", ctx),
 			);
-			assert.ok(allUserText(req).includes("Zoom hints, picked by a classifier"), "zoom hints injected for routine");
-			assert.ok(allUserText(req).includes("0+1|user: deployment checklist summary"), "scored line included");
+			assert.ok(allUserText(req).includes("<memory-hints>"), "zoom hints injected for routine");
+			assert.ok(allUserText(req).includes("- 0+1|user: deployment checklist summary"), "scored line included");
 		});
 		await waitIdle(t, boss, session);
 
@@ -522,7 +522,7 @@ describe("clock delivery, busy queues, agent run_now, held/letGo, and zoom hints
 		);
 		await waitIdle(t, boss, session);
 		assert.equal(chat.classifications.length, clsBeforeSteer, "steer routine triggers no classifier call");
-		assert.ok(!lastUserText(steeredReq).includes("Zoom hints"), "steer routine gets no zoom hints");
+		assert.ok(!lastUserText(steeredReq).includes("<memory-hints>"), "steer routine gets no zoom hints");
 	});
 
 	it("keeps routines__* tools scoped to main (subagents cannot invoke routines__list)", async () => {

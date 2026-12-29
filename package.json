@@ -1,6 +1,6 @@
 {
 	"name": "pi-roam-uniichat",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"description": "UniiChat zoomable memory tree, scheduled Routines, and background Night Shift inbox plugins for Pi Roam.",
 	"keywords": [
 		"pi-roam-plugin"

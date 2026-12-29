@@ -13,7 +13,7 @@
 //   block-hop cover before the leaf call.
 import type { JsonObject } from "@earendil-works/pi-roam/v1/worker";
 import type { Line, Part } from "./contract.ts";
-import { children, flat, type Lookup, PENDING, ref, render } from "./tree.ts";
+import { children, flat, type Lookup, PENDING, ref } from "./tree.ts";
 
 /** Target maximum candidate blocks per hop on >= 128K-context classifiers (exact expo-pi value). */
 export const TARGET_MAX_BLOCKS = 256;
@@ -473,9 +473,18 @@ export async function hints(
 	return judgeLeaves(asked.message, recentTail, candidateLeaves, judge, thresholds, spanEnd);
 }
 
-/** The hints as the agent reads them, before the user's message. Their lines may be merged away in its view. */
+/**
+ * Formats recalled leaf pointers as a `<memory-hints>` block placed before the turn's message,
+ * ported from expo-pi's `formatRecallHints`. Their lines may be merged away in the view.
+ */
 export function hinted(lines: readonly Line[]): string {
 	if (lines.length === 0) return "";
-	const shown = lines.map(render).join("");
-	return `Zoom hints, picked by a classifier from the summaries alone, likeliest first. Call unii_zoom({ id, n: 1 }) on those the user's message below needs before relying on them; they may be wrong or incomplete:\n${shown}\n`;
+	const bullets = lines.map((line) => `- ${ref(line)}|${flat(line.text)}`).join("\n");
+	return (
+		"<memory-hints>\n" +
+		"Potentially relevant older messages from compacted history " +
+		"(call unii_zoom({id, n: 1}) to read full details before relying on them):\n" +
+		`${bullets}\n` +
+		"</memory-hints>\n\n"
+	);
 }

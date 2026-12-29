@@ -336,12 +336,18 @@ describe("Beam-Zoom recall algorithm (hints.ts)", () => {
 		);
 	});
 
-	it("formats hinted() as empty string when no lines match and includes explicit unii_zoom guidance otherwise", () => {
+	it("formats hinted() as empty string when no lines match and as expo-pi <memory-hints> bullets otherwise", () => {
 		assert.equal(hinted([]), "");
-		const text = hinted([line(3, 1, "decision\nmade")]);
-		assert.match(text, /^Zoom hints, picked by a classifier/);
-		assert.ok(text.includes("unii_zoom({ id, n: 1 })"));
-		assert.ok(text.includes("3+1|decision made\n"));
+		const text = hinted([line(3, 1, "decision\nmade"), line(9, 1, "second note")]);
+		assert.equal(
+			text,
+			"<memory-hints>\n" +
+				"Potentially relevant older messages from compacted history " +
+				"(call unii_zoom({id, n: 1}) to read full details before relying on them):\n" +
+				"- 3+1|decision made\n" +
+				"- 9+1|second note\n" +
+				"</memory-hints>\n\n",
+		);
 	});
 });
 

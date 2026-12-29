@@ -106,11 +106,16 @@ describe("zoom hints, Recall, and Arrival on real workers", () => {
 		const view = await sendAndWait(t, boss, session, "what was on the deploy checklist?", "ok-2");
 		const turn2 = chat.chats.filter((c) => !isCompaction(c)).at(-1)!;
 		assert.ok(
-			userTextOf(turn2.messages).includes("Zoom hints, picked by a classifier"),
+			userTextOf(turn2.messages).includes(
+				"<memory-hints>\nPotentially relevant older messages from compacted history",
+			),
 			"hints injected into request",
 		);
-		assert.ok(userTextOf(turn2.messages).includes("0+1|user: deployment checklist summary"), "scored line included");
-		assert.ok(!JSON.stringify(view.entries).includes("Zoom hints"), "hints never stored in transcript");
+		assert.ok(
+			userTextOf(turn2.messages).includes("- 0+1|user: deployment checklist summary"),
+			"scored line included",
+		);
+		assert.ok(!JSON.stringify(view.entries).includes("<memory-hints>"), "hints never stored in transcript");
 		assert.equal(
 			chat.classifications.at(-1)?.headers?.[TYPESAFE_LONG_CONTEXT_HEADER],
 			undefined,
@@ -122,7 +127,7 @@ describe("zoom hints, Recall, and Arrival on real workers", () => {
 			await until(hint.hinting, (h) => h.state === "on", within("hinting on", ctx));
 			const mem = withTicks(await ctx.get(Memory, { session }), "read")!;
 			const orig = await mem.zoom({ id: 2, n: 1 }, ctx);
-			assert.ok(!(orig.original?.text ?? "").includes("Zoom hints"), "hints excluded from memory originals");
+			assert.ok(!(orig.original?.text ?? "").includes("<memory-hints>"), "hints excluded from memory originals");
 		});
 	});
 
@@ -200,14 +205,15 @@ describe("zoom hints, Recall, and Arrival on real workers", () => {
 		assert.equal("m_260" in turn1Reqs[1]!.questions, false, "recent_tail excluded from compacted leaf candidates");
 		assert.equal("m_42" in turn1Reqs[1]!.questions, true, "expanded leaf 42 reached leaf stage");
 		const chat1 = chat.chats.filter((c) => !isCompaction(c)).at(-1)!;
-		assert.ok(!userTextOf(chat1.messages).includes("Zoom hints"), "gate 0.65 < 0.70 abstained");
+		assert.ok(!userTextOf(chat1.messages).includes("<memory-hints>"), "gate 0.65 < 0.70 abstained");
 
 		// Turn 2: gate = 0.85 >= 0.70 -> injects 42+1 (0.88) and omits 43+1 (0.69 < 0.70).
 		gateScore = 0.85;
 		await sendAndWait(t, boss, session, "tell me the locking architecture decision again", "ok-2");
 		const chat2 = chat.chats.filter((c) => !isCompaction(c)).at(-1)!;
 		const chat2Text = userTextOf(chat2.messages);
-		assert.ok(chat2Text.includes("42+1|user: architecture decision use Postgres advisory locks"));
+		assert.ok(chat2Text.includes("<memory-hints>"));
+		assert.ok(chat2Text.includes("- 42+1|user: architecture decision use Postgres advisory locks"));
 		assert.ok(!chat2Text.includes("43+1|"), "leaf below Jev 0.70 threshold filtered out");
 	});
 
